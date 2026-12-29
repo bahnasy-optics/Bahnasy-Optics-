@@ -84,7 +84,7 @@ function App(){
     <div className="results">{results.map(x=><article className="result" key={x.id}><div className="result-main"><div className="result-brand">{x.brand}</div><b>{x.model}</b><div className="tags"><span>{x.category}</span><span>{x.material}</span></div></div><div className="location"><MapPin size={17}/><strong>ريون {x.rack}</strong><span>درج {x.drawer}</span><span>علبة {x.box}</span></div>{canEdit&&<div className="row-actions"><button onClick={()=>startEdit(x)} title="تعديل"><Edit3 size={16}/></button>{isAdmin&&<button onClick={()=>remove(x.id)} title="حذف"><Trash2 size={16}/></button>}</div>}</article>)}{!results.length&&<div className="empty"><Package size={32}/><b>{items.length?'لا توجد نتائج مطابقة':'المخزون فارغ حتى الآن'}</b><span>{items.length?'غيّر الماركة أو الموديل أو الفلاتر.':'ابدأ بإضافة أول ماركة وموديل من النموذج أعلاه.'}</span></div>}</div>
    </section>
    <section className="panel map-panel"><div className="section-title"><div><span className="eyebrow">STORAGE MAP</span><h3>خريطة أماكن التخزين</h3></div><span className="pill">192 علبة</span></div><div className="rack-grid">{racks.map(r=><div className="rack" key={r.rack}><b>ريون {r.rack}</b><div>{r.drawers.map(d=><span key={d}>{d}<small>4</small></span>)}</div></div>)}</div><p className="map-note">كل درج يحتوي على 4 علب. الريون 1–10 بها 3 أدراج، والريون 11–13 بها 6 أدراج.</p></section>
-   <footer>Bahnasy Optics <span>•</span> إدارة مخزون النظارات</footer>
+   <footer>Bahnasy Optics <span>•</span> إدارة مخزون النظارات<small className="made-by">Made by Amira</small></footer>
   </main>
  </div>
 }
