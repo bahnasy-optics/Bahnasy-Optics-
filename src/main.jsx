@@ -64,7 +64,7 @@ function App(){
    {!configured&&<div className="notice warn"><AlertCircle size={18}/> الموقع جاهز كواجهة، لكنه يحتاج ربط Supabase لتفعيل الحفظ المشترك بين الأجهزة. التفاصيل في ملف README.</div>}
    {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
    <section className="stats"><div><b>13</b><span>ريون</span></div><div><b>192</b><span>علبة تخزين</span></div><div><b>{items.length}</b><span>موديل مسجل</span></div></section>
-   <section className="panel"><div className="section-title"><div><span className="eyebrow">ADD TO INVENTORY</span><h3>{editing?'تعديل بيانات موديل':'إضافة موديل جديد'}</h3></div><span className="pill">الإضافة والتعديل للمسجلين</span></div>
+   {isAdmin&&<section className="panel"><div className="section-title"><div><span className="eyebrow">ADD TO INVENTORY</span><h3>{editing?'تعديل بيانات موديل':'إضافة موديل جديد'}</h3></div><span className="pill">الإضافة والتعديل والحذف لحساب الإدارة</span></div>
     {isAdmin&&<form onSubmit={save} className="entry-grid">
      <label>اسم الماركة<input value={form.brand} onChange={e=>update('brand',e.target.value)} placeholder="مثال: Ray-Ban" required list="brand-suggestions"/><datalist id="brand-suggestions">{suggestions.map(s=><option key={s} value={s}/>)}</datalist></label>
      <label>الموديل<input value={form.model} onChange={e=>update('model',e.target.value)} placeholder="اسم أو رقم الموديل" required/></label>
@@ -75,7 +75,7 @@ function App(){
      <label>العلبة<select value={form.box} onChange={e=>update('box',e.target.value)}>{[1,2,3,4].map(x=><option key={x} value={x}>علبة {x}</option>)}</select></label>
      <div className="form-actions"><button className="primary" disabled={busy}><Plus size={17}/>{busy?'جارٍ الحفظ':editing?'حفظ التعديلات':'إضافة للمخزون'}</button>{editing&&<button type="button" className="secondary" onClick={reset}>إلغاء</button>}</div>
     </form>}
-   </section>
+   </section>}
    <section className="panel"><div className="section-title"><div><span className="eyebrow">SMART SEARCH</span><h3>البحث في المخزون</h3></div><button className="icon-btn" onClick={load} title="تحديث"><RefreshCw size={17}/></button></div>
     <div className="searchbox"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث بالماركة أو الموديل أو الفئة أو الخامة..."/></div>
     <div className="filters"><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">كل الفئات</option>{categories.map(x=><option key={x}>{x}</option>)}</select><select value={material} onChange={e=>setMaterial(e.target.value)}><option value="">كل الخامات</option>{materials.map(x=><option key={x}>{x}</option>)}</select><span>{results.length} نتيجة</span></div>
