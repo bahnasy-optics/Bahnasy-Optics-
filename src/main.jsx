@@ -15,7 +15,7 @@ const norm=s=>(s||'').toLocaleLowerCase('ar').normalize('NFD').replace(/[\u064B-
 const ACCOUNTS={bahnasy:{email:'bahnasy@bahnasy-optics.app',suffix:''},guest:{email:'guest@bahnasy-optics.app',suffix:'-bahnasy'}};
 function mapLogin(user,pass){const a=ACCOUNTS[(user||'').trim().toLowerCase()];if(!a)return null;return{email:a.email,password:a.suffix?pass+a.suffix:pass}}
 function App(){
- const[items,setItems]=useState([]),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[material,setMaterial]=useState('');
+ const[items,setItems]=useState([]),[brandQuery,setBrandQuery]=useState(''),[modelQuery,setModelQuery]=useState(''),[category,setCategory]=useState(''),[material,setMaterial]=useState('');
  const[form,setForm]=useState({brand:'',model:'',category:'رجالي',material:'باغة',rack:'1',drawer:'A',box:'1'});
  const[username,setUsername]=useState(''),[password,setPassword]=useState(''),[session,setSession]=useState(null);
  const[editing,setEditing]=useState(null),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -23,7 +23,9 @@ function App(){
  async function load(){if(!db)return;setBusy(true);const{data,error}=await db.from('inventory').select('*').order('brand').order('model');if(error)setNotice(error.message);else setItems(data||[]);setBusy(false)}
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>setSession(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session)load()},[session]);
- const results=useMemo(()=>{const q=norm(query);return items.filter(x=>(!q||norm([x.brand,x.model,x.category,x.material].join(' ')).includes(q))&&(!category||x.category===category)&&(!material||x.material===material))},[items,query,category,material]);
+ const hit=(v,q)=>v.includes(q)||v.replace(/ /g,'').includes(q.replace(/ /g,''));
+ const results=useMemo(()=>{const b=norm(brandQuery),m=norm(modelQuery);return items.filter(x=>(!b||hit(norm(x.brand),b))&&(!m||hit(norm(x.model),m))&&(!category||x.category===category)&&(!material||x.material===material))},[items,brandQuery,modelQuery,category,material]);
+ const brandOptions=useMemo(()=>{const b=norm(brandQuery);const all=[...new Set(items.map(x=>x.brand).filter(Boolean))];return(b?all.filter(x=>hit(norm(x),b)):all).slice(0,12)},[items,brandQuery]);
  const suggestions=useMemo(()=>{const q=norm(form.brand);return q?[...new Set(items.map(x=>x.brand).filter(b=>norm(b).includes(q)))].slice(0,5):[]},[items,form.brand]);
  const drawers=racks.find(r=>r.rack===Number(form.rack))?.drawers||['A','B','C'];
  function update(k,v){setForm(p=>({...p,[k]:v}))}
@@ -60,7 +62,7 @@ function App(){
  return <div className="app">
   <header><div className="brandmark"><Glasses size={27}/></div><div><h1>Bahnasy Optics</h1><p>نظام إدارة مخزون النظارات</p></div><button className="admin-btn" onClick={logout}><LogOut size={16}/> خروج</button></header>
   <main>
-   <section className="hero"><div><span className="eyebrow">INVENTORY MANAGEMENT</span><h2>كل قطعة في مكانها.</h2><p>بحث سريع بالماركة أو الموديل لمعرفة مكانه فورًا.</p></div><div className="hero-icon"><Package size={54}/></div></section>
+   <section className="hero"><div><span className="eyebrow">INVENTORY MANAGEMENT</span><h2>كل قطعة في مكانها.</h2><p>خانة للماركة وخانة للموديل، لمعرفة مكان القطعة فورًا.</p></div><div className="hero-icon"><Package size={54}/></div></section>
    {!configured&&<div className="notice warn"><AlertCircle size={18}/> الموقع جاهز كواجهة، لكنه يحتاج ربط Supabase لتفعيل الحفظ المشترك بين الأجهزة. التفاصيل في ملف README.</div>}
    {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
    <section className="stats"><div><b>13</b><span>ريون</span></div><div><b>192</b><span>علبة تخزين</span></div><div><b>{items.length}</b><span>موديل مسجل</span></div></section>
@@ -77,9 +79,9 @@ function App(){
     </form>}
    </section>}
    <section className="panel"><div className="section-title"><div><span className="eyebrow">SMART SEARCH</span><h3>البحث في المخزون</h3></div><button className="icon-btn" onClick={load} title="تحديث"><RefreshCw size={17}/></button></div>
-    <div className="searchbox"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث بالماركة أو الموديل أو الفئة أو الخامة..."/></div>
+    <div className="search-grid"><label className="search-field"><span>الماركة</span><div className="searchbox"><Search size={18}/><input value={brandQuery} onChange={e=>setBrandQuery(e.target.value)} placeholder="مثال: Ray-Ban" list="search-brand-list"/></div><datalist id="search-brand-list">{brandOptions.map(b=><option key={b} value={b}/>)}</datalist></label><label className="search-field"><span>الموديل</span><div className="searchbox"><Search size={18}/><input value={modelQuery} onChange={e=>setModelQuery(e.target.value)} placeholder="اسم أو رقم الموديل"/></div></label></div>
     <div className="filters"><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">كل الفئات</option>{categories.map(x=><option key={x}>{x}</option>)}</select><select value={material} onChange={e=>setMaterial(e.target.value)}><option value="">كل الخامات</option>{materials.map(x=><option key={x}>{x}</option>)}</select><span>{results.length} نتيجة</span></div>
-    <div className="results">{results.map(x=><article className="result" key={x.id}><div className="result-main"><div className="result-brand">{x.brand}</div><b>{x.model}</b><div className="tags"><span>{x.category}</span><span>{x.material}</span></div></div><div className="location"><MapPin size={17}/><strong>ريون {x.rack}</strong><span>درج {x.drawer}</span><span>علبة {x.box}</span></div>{canEdit&&<div className="row-actions"><button onClick={()=>startEdit(x)} title="تعديل"><Edit3 size={16}/></button>{isAdmin&&<button onClick={()=>remove(x.id)} title="حذف"><Trash2 size={16}/></button>}</div>}</article>)}{!results.length&&<div className="empty"><Package size={32}/><b>{items.length?'لا توجد نتائج مطابقة':'المخزون فارغ حتى الآن'}</b><span>{items.length?'غيّر كلمات البحث أو الفلاتر.':'ابدأ بإضافة أول ماركة وموديل من النموذج أعلاه.'}</span></div>}</div>
+    <div className="results">{results.map(x=><article className="result" key={x.id}><div className="result-main"><div className="result-brand">{x.brand}</div><b>{x.model}</b><div className="tags"><span>{x.category}</span><span>{x.material}</span></div></div><div className="location"><MapPin size={17}/><strong>ريون {x.rack}</strong><span>درج {x.drawer}</span><span>علبة {x.box}</span></div>{canEdit&&<div className="row-actions"><button onClick={()=>startEdit(x)} title="تعديل"><Edit3 size={16}/></button>{isAdmin&&<button onClick={()=>remove(x.id)} title="حذف"><Trash2 size={16}/></button>}</div>}</article>)}{!results.length&&<div className="empty"><Package size={32}/><b>{items.length?'لا توجد نتائج مطابقة':'المخزون فارغ حتى الآن'}</b><span>{items.length?'غيّر الماركة أو الموديل أو الفلاتر.':'ابدأ بإضافة أول ماركة وموديل من النموذج أعلاه.'}</span></div>}</div>
    </section>
    <section className="panel map-panel"><div className="section-title"><div><span className="eyebrow">STORAGE MAP</span><h3>خريطة أماكن التخزين</h3></div><span className="pill">192 علبة</span></div><div className="rack-grid">{racks.map(r=><div className="rack" key={r.rack}><b>ريون {r.rack}</b><div>{r.drawers.map(d=><span key={d}>{d}<small>4</small></span>)}</div></div>)}</div><p className="map-note">كل درج يحتوي على 4 علب. الريون 1–10 بها 3 أدراج، والريون 11–13 بها 6 أدراج.</p></section>
    <footer>Bahnasy Optics <span>•</span> إدارة مخزون النظارات</footer>
