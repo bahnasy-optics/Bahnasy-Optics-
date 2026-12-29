@@ -1,0 +1,67 @@
+import React,{useEffect,useMemo,useState} from 'react';
+import{createRoot}from'react-dom/client';
+import{createClient}from'@supabase/supabase-js';
+import{Search,Plus,Package,MapPin,Lock,LogOut,RefreshCw,Trash2,Edit3,Glasses,CheckCircle2,AlertCircle,X}from'lucide-react';
+import'./style.css';
+
+const url=import.meta.env.VITE_SUPABASE_URL;
+const anon=import.meta.env.VITE_SUPABASE_ANON_KEY;
+const db=url&&anon?createClient(url,anon):null;
+const categories=['رجالي','حريمي','أطفال','شبابي','هاف مون','رملس','حفر'];
+const materials=['باغة','معدن','باغة*معدن'];
+const racks=Array.from({length:13},(_,i)=>({rack:i+1,drawers:i<10?['A','B','C']:['A','B','C','D','E','F']}));
+const locations=racks.flatMap(r=>r.drawers.flatMap(d=>[1,2,3,4].map(b=>({rack:r.rack,drawer:d,box:b}))));
+const norm=s=>(s||'').toLocaleLowerCase('ar').normalize('NFD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function App(){
+ const[items,setItems]=useState([]),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[material,setMaterial]=useState('');
+ const[form,setForm]=useState({brand:'',model:'',category:'رجالي',material:'باغة',rack:'1',drawer:'A',box:'1'});
+ const[admin,setAdmin]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[session,setSession]=useState(null);
+ const[editing,setEditing]=useState(null),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ const configured=!!db;
+ async function load(){if(!db)return;setBusy(true);const{data,error}=await db.from('inventory').select('*').order('brand').order('model');if(error)setNotice(error.message);else setItems(data||[]);setBusy(false)}
+ useEffect(()=>{load();if(db){db.auth.getSession().then(({data})=>setSession(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()}},[]);
+ const results=useMemo(()=>{const q=norm(query);return items.filter(x=>(!q||norm([x.brand,x.model,x.category,x.material].join(' ')).includes(q))&&(!category||x.category===category)&&(!material||x.material===material))},[items,query,category,material]);
+ const suggestions=useMemo(()=>{const q=norm(form.brand);return q?[...new Set(items.map(x=>x.brand).filter(b=>norm(b).includes(q)))].slice(0,5):[]},[items,form.brand]);
+ const drawers=racks.find(r=>r.rack===Number(form.rack))?.drawers||['A','B','C'];
+ function update(k,v){setForm(p=>({...p,[k]:v}))}
+ function reset(){setForm({brand:'',model:'',category:'رجالي',material:'باغة',rack:'1',drawer:'A',box:'1'});setEditing(null)}
+ async function save(e){e.preventDefault();if(!db){setNotice('اربط قاعدة البيانات أولًا من ملف .env');return}if(!form.brand.trim()||!form.model.trim())return setNotice('اكتبي اسم الماركة والموديل');setBusy(true);
+ const payload={brand:form.brand.trim(),model:form.model.trim(),category:form.category,material:form.material,rack:Number(form.rack),drawer:form.drawer,box:Number(form.box)};
+ const req=editing?db.from('inventory').update(payload).eq('id',editing):db.from('inventory').insert(payload);
+ const{error}=await req;if(error)setNotice(error.message);else{setNotice(editing?'تم تحديث الصنف':'تمت إضافة الصنف');reset();await load()}setBusy(false)}
+ async function remove(id){if(!confirm('تأكيد حذف هذا الموديل؟'))return;const{error}=await db.from('inventory').delete().eq('id',id);setNotice(error?error.message:'تم الحذف');if(!error)load()}
+ function startEdit(x){setEditing(x.id);setForm({brand:x.brand,model:x.model,category:x.category,material:x.material,rack:String(x.rack),drawer:x.drawer,box:String(x.box)});window.scrollTo({top:0,behavior:'smooth'})}
+ async function login(e){e.preventDefault();if(!db)return;const{data,error}=await db.auth.signInWithPassword({email,password});if(error)setNotice('تعذر تسجيل الدخول: '+error.message);else{setSession(data.session);setAdmin(false);setPassword('')}}
+ async function logout(){await db.auth.signOut();setSession(null)}
+ const isAdmin=!!session;
+ return <div className="app">
+  <header><div className="brandmark"><Glasses size={27}/></div><div><h1>Bahnasy Optics</h1><p>نظام إدارة مخزون النظارات</p></div><button className="admin-btn" onClick={()=>setAdmin(true)}>{isAdmin?<><Lock size={16}/> الإدارة</>:<><Lock size={16}/> دخول الإدارة</>}</button></header>
+  <main>
+   <section className="hero"><div><span className="eyebrow">INVENTORY MANAGEMENT</span><h2>كل قطعة في مكانها.</h2><p>ابحثي عن الماركة أو الموديل واعرفي مكانه فورًا.</p></div><div className="hero-icon"><Package size={54}/></div></section>
+   {!configured&&<div className="notice warn"><AlertCircle size={18}/> الموقع جاهز كواجهة، لكنه يحتاج ربط Supabase لتفعيل الحفظ المشترك بين الأجهزة. راجعي ملف README.</div>}
+   {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
+   <section className="stats"><div><b>13</b><span>ريون</span></div><div><b>192</b><span>علبة تخزين</span></div><div><b>{items.length}</b><span>موديل مسجل</span></div></section>
+   <section className="panel"><div className="section-title"><div><span className="eyebrow">ADD TO INVENTORY</span><h3>{editing?'تعديل بيانات موديل':'إضافة موديل جديد'}</h3></div><span className="pill">إضافة وتعديل متاحان للجميع</span></div>
+    <form onSubmit={save} className="entry-grid">
+     <label>اسم الماركة<input value={form.brand} onChange={e=>update('brand',e.target.value)} placeholder="مثال: Ray-Ban" required list="brand-suggestions"/><datalist id="brand-suggestions">{suggestions.map(s=><option key={s} value={s}/>)}</datalist></label>
+     <label>الموديل<input value={form.model} onChange={e=>update('model',e.target.value)} placeholder="اسم أو رقم الموديل" required/></label>
+     <label>الفئة<select value={form.category} onChange={e=>update('category',e.target.value)}>{categories.map(x=><option key={x}>{x}</option>)}</select></label>
+     <label>الخامة<select value={form.material} onChange={e=>update('material',e.target.value)}>{materials.map(x=><option key={x}>{x}</option>)}</select></label>
+     <label>الريون<select value={form.rack} onChange={e=>{const r=e.target.value;update('rack',r);update('drawer',racks[Number(r)-1].drawers[0])}}>{racks.map(r=><option value={r.rack} key={r.rack}>ريون {r.rack}</option>)}</select></label>
+     <label>الدرج<select value={form.drawer} onChange={e=>update('drawer',e.target.value)}>{drawers.map(x=><option key={x}>{x}</option>)}</select></label>
+     <label>العلبة<select value={form.box} onChange={e=>update('box',e.target.value)}>{[1,2,3,4].map(x=><option key={x} value={x}>علبة {x}</option>)}</select></label>
+     <div className="form-actions"><button className="primary" disabled={busy}><Plus size={17}/>{busy?'جارٍ الحفظ':editing?'حفظ التعديلات':'إضافة للمخزون'}</button>{editing&&<button type="button" className="secondary" onClick={reset}>إلغاء</button>}</div>
+    </form>
+   </section>
+   <section className="panel"><div className="section-title"><div><span className="eyebrow">SMART SEARCH</span><h3>البحث في المخزون</h3></div><button className="icon-btn" onClick={load} title="تحديث"><RefreshCw size={17}/></button></div>
+    <div className="searchbox"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحثي بالماركة أو الموديل أو الفئة أو الخامة..."/></div>
+    <div className="filters"><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">كل الفئات</option>{categories.map(x=><option key={x}>{x}</option>)}</select><select value={material} onChange={e=>setMaterial(e.target.value)}><option value="">كل الخامات</option>{materials.map(x=><option key={x}>{x}</option>)}</select><span>{results.length} نتيجة</span></div>
+    <div className="results">{results.map(x=><article className="result" key={x.id}><div className="result-main"><div className="result-brand">{x.brand}</div><b>{x.model}</b><div className="tags"><span>{x.category}</span><span>{x.material}</span></div></div><div className="location"><MapPin size={17}/><strong>ريون {x.rack}</strong><span>درج {x.drawer}</span><span>علبة {x.box}</span></div><div className="row-actions"><button onClick={()=>startEdit(x)} title="تعديل"><Edit3 size={16}/></button>{isAdmin&&<button onClick={()=>remove(x.id)} title="حذف"><Trash2 size={16}/></button>}</div></article>)}{!results.length&&<div className="empty"><Package size={32}/><b>{items.length?'لا توجد نتائج مطابقة':'المخزون فارغ حتى الآن'}</b><span>{items.length?'جرّبي تغيير كلمات البحث أو الفلاتر.':'ابدئي بإضافة أول ماركة وموديل من النموذج أعلاه.'}</span></div>}</div>
+   </section>
+   <section className="panel map-panel"><div className="section-title"><div><span className="eyebrow">STORAGE MAP</span><h3>خريطة أماكن التخزين</h3></div><span className="pill">192 علبة</span></div><div className="rack-grid">{racks.map(r=><div className="rack" key={r.rack}><b>ريون {r.rack}</b><div>{r.drawers.map(d=><span key={d}>{d}<small>4</small></span>)}</div></div>)}</div><p className="map-note">كل درج يحتوي على 4 علب. الريون 1–10 بها 3 أدراج، والريون 11–13 بها 6 أدراج.</p></section>
+   <footer>Bahnasy Optics <span>•</span> إدارة مخزون النظارات</footer>
+  </main>
+  {admin&&<div className="modal-backdrop" onClick={()=>setAdmin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAdmin(false)}><X/></button><Lock size={25}/><h3>حذف الأصناف</h3>{isAdmin?<><p>تم تسجيل الدخول كمدير. يمكنك حذف الأصناف.</p><button className="primary full" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button></>:<form onSubmit={login}><p>سجّلي الدخول بحساب الإدارة.</p><label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full">دخول</button></form>}</div></div>}
+ </div>
+}
+createRoot(document.getElementById('root')).render(<App/>);
