@@ -16,25 +16,37 @@ create table if not exists public.inventory (
 create index if not exists inventory_brand_idx on public.inventory (brand);
 create index if not exists inventory_model_idx on public.inventory (model);
 alter table public.inventory enable row level security;
--- Everyone can look at the inventory.
+
+-- Signed-in users can search and view inventory. Only admins can change it.
 drop policy if exists "public can read inventory" on public.inventory;
-create policy "public can read inventory" on public.inventory for select to anon, authenticated using (true);
--- Adding and editing need a signed-in account (admin or staff).
+drop policy if exists "signed-in users can read inventory" on public.inventory;
+create policy "signed-in users can read inventory"
+  on public.inventory for select to authenticated using (true);
+
 drop policy if exists "public can add inventory" on public.inventory;
 drop policy if exists "signed-in users can add inventory" on public.inventory;
-create policy "signed-in users can add inventory" on public.inventory for insert to authenticated with check (true);
+drop policy if exists "admins can add inventory" on public.inventory;
+create policy "admins can add inventory"
+  on public.inventory for insert to authenticated
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
 drop policy if exists "admins can update inventory" on public.inventory;
 drop policy if exists "anyone can update inventory" on public.inventory;
 drop policy if exists "signed-in users can update inventory" on public.inventory;
-create policy "signed-in users can update inventory" on public.inventory for update to authenticated using (true) with check (true);
--- Deleting needs a signed-in account whose app_metadata role is admin.
--- app_metadata (not user_metadata) is used because users can edit their own user_metadata.
-drop policy if exists "admins can delete inventory" on public.inventory;
-create policy "admins can delete inventory" on public.inventory for delete to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+create policy "admins can update inventory"
+  on public.inventory for update to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
--- API roles need table privileges on top of the row level security policies.
+drop policy if exists "admins can delete inventory" on public.inventory;
+create policy "admins can delete inventory"
+  on public.inventory for delete to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Table grants are required in addition to row-level security policies.
 grant usage on schema public to anon, authenticated;
-grant select on public.inventory to anon;
-revoke insert, update on public.inventory from anon;
-grant select, insert, update, delete on public.inventory to authenticated;
+revoke all privileges on table public.inventory from anon;
+grant select, insert, update, delete, references, trigger
+  on table public.inventory to authenticated;
+revoke truncate on table public.inventory from authenticated;
 grant usage, select on sequence public.inventory_id_seq to anon, authenticated;
