@@ -56,12 +56,12 @@ input:focus,select:focus{border-color:#1d4ed8;box-shadow:0 0 0 3px #1d4ed81a}
 .empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:34px;color:#64748b}
 .empty b{color:#1f2937;font-size:13px}
 .empty span{font-size:11px}
-.rack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.rack{border:1px solid #e2e8f0;border-radius:10px;padding:10px}
+.rack-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-width:0}
+.rack{min-width:0;border:1px solid #e2e8f0;border-radius:10px;padding:10px}
 .rack>b{font-size:11px}
-.rack>div{display:flex;gap:5px;margin-top:8px}
-.rack span{flex:1;display:flex;flex-direction:column;align-items:center;background:#eff6ff;border-radius:5px;padding:4px;color:#1e40af;font-weight:700;font-size:11px}
-.rack small{font-size:8px;color:#64748b}
+.rack>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+.rack span{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eff6ff;border-radius:5px;padding:5px 3px;color:#1e40af;font-weight:700;font-size:11px;line-height:1.25;text-align:center}
+.rack small{display:block;font-size:9px;line-height:1.25;color:#64748b}
 .rack-note{font-size:10px;color:#64748b;margin:8px 0 2px;line-height:1.6}
 .map-note{font-size:10px;color:#6b7280;margin:13px 0 0}
 .notice{display:flex;align-items:center;gap:9px;background:#eff6ff;color:#1e40af;border-radius:10px;padding:10px 13px;font-size:12px;margin:12px 0}
@@ -85,7 +85,8 @@ main{padding:0 12px;margin:16px auto}
 .entry-grid{grid-template-columns:1fr 1fr}
 .form-actions{grid-column:1/-1}
 .panel{padding:17px}
-.rack-grid{grid-template-columns:repeat(2,1fr)}
+.map-panel{width:calc(100% + 24px);margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+.rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .result{flex-wrap:wrap}
 .location{order:3;width:100%;justify-content:center}
 .row-actions{margin-right:auto}
@@ -97,10 +98,7 @@ main{padding:0 12px;margin:16px auto}
 .admin-btn{font-size:0;padding:10px}
 .admin-btn svg{width:18px}
 }
-@media(max-width:390px){.entry-grid{grid-template-columns:1fr}
-.form-actions{grid-column:auto}
-.hero-icon{display:none}
-}
+@media(max-width:360px){.rack-grid{grid-template-columns:1fr}}
 .login-gate{flex-wrap:wrap;gap:10px}
 .login-gate button.primary{background:#1d4ed8;color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;margin-right:auto}
 .login-page{min-height:100vh;display:grid;place-items:center;padding:20px;background:#f1f5ff}
