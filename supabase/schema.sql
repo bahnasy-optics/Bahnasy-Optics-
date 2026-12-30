@@ -11,7 +11,7 @@ create table if not exists public.inventory (
     (rack between 1 and 10 and drawer in ('A','B','C')) or
     (rack between 11 and 13 and drawer in ('A','B','C','D','E','F')) or
     (rack = 14 and drawer = '') or
-    (rack = 15 and drawer in ('رف ١','رف ٢','رف ٣'))
+    (rack = 15 and drawer in ('A','B','C'))
   ),
   box numeric not null check (
     box >= 1 and box = trunc(box) and (
@@ -44,7 +44,7 @@ alter table public.inventory add constraint inventory_drawer_check check (
   (rack between 1 and 10 and drawer in ('A','B','C')) or
   (rack between 11 and 13 and drawer in ('A','B','C','D','E','F')) or
   (rack = 14 and drawer = '') or
-  (rack = 15 and drawer in ('رف ١','رف ٢','رف ٣'))
+  (rack = 15 and drawer in ('A','B','C'))
 );
 alter table public.inventory drop constraint if exists inventory_box_check;
 alter table public.inventory alter column box type numeric using box::numeric;
