@@ -4,7 +4,7 @@ create table if not exists public.inventory (
   brand text not null,
   model text not null,
   category text not null check (category in ('رجالي','حريمي','أطفال','شبابي','هاف مون','رملس','حفر')),
-  material text not null check (material in ('باغة','معدن','باغة*معدن')),
+  material text not null check (material in ('باغة','معدن','باغة*معدن','سيليكون')),
   rack integer not null check (rack between 1 and 13),
   drawer text not null check (
     (rack between 1 and 10 and drawer in ('A','B','C')) or
