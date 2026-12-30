@@ -13,7 +13,7 @@ const materials=['Bagh','Metal','Triyvaks','Transitions','TR','Titanium','Stainl
 const racks=[
  ...Array.from({length:13},(_,i)=>({rack:i+1,label:`ريون ${i+1}`,kind:'drawers',drawers:i<10?['A','B','C']:['A','B','C','D','E','F'],boxesPerDrawer:4})),
  {rack:14,label:'ريون المدخل',kind:'open',drawers:[],boxesPerDrawer:null},
- {rack:15,label:'ريون الڤاترينة الدوارة',kind:'shelves',drawers:['رف ١','رف ٢','رف ٣'],boxesPerDrawer:12}
+ {rack:15,label:'ريون الڤاترينة الدوارة',kind:'shelves',drawers:['A','B','C'],boxesPerDrawer:12}
 ];
 const locations=racks.flatMap(r=>r.drawers.flatMap(d=>Array.from({length:r.boxesPerDrawer||0},(_,i)=>({rack:r.rack,drawer:d,box:String(i+1)}))));
 const fixedBoxCount=racks.reduce((total,r)=>total+(r.boxesPerDrawer||0)*r.drawers.length,0);
