@@ -8,7 +8,7 @@ const url=import.meta.env.VITE_SUPABASE_URL;
 const anon=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&anon?createClient(url,anon):null;
 const categories=['رجالي','حريمي','أطفال','شبابي','هاف مون','رملس','حفر'];
-const materials=['باغة','معدن','باغة*معدن'];
+const materials=['باغة','معدن','باغة*معدن','سيليكون'];
 const racks=Array.from({length:13},(_,i)=>({rack:i+1,drawers:i<10?['A','B','C']:['A','B','C','D','E','F']}));
 const locations=racks.flatMap(r=>r.drawers.flatMap(d=>[1,2,3,4].map(b=>({rack:r.rack,drawer:d,box:b}))));
 const norm=s=>(s||'').toLocaleLowerCase('ar').normalize('NFD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
