@@ -6,12 +6,20 @@ create table if not exists public.inventory (
   frame_type text not null check (frame_type in ('Rimless Nail','Rimless Clips','Full Frame','Drilling','Full Frame Drilling','Rimless Nail Drilling','Rimless Clips Full Frame','Clip-on','Drilling Clip-on','Rimless Nail Clip-on','Rimless Clips Clip-on','Clip-on Sun','Full Frame Sun','Rimless Nail Sun','Rimless Clips Sun','Sun Drilling')),
   category text not null check (category in ('رجالي','حريمي','أطفال','شبابي','هاف مون')),
   material text not null check (material in ('Bagh','Metal','Triyvaks','Transitions','TR','Titanium','Stainless Steel','Silicone','Rubber','Poly Carbonate','Polorized','Plastic-1.61','Plastic','Optil','Metal*Bagh','Glass','Carbon fibers','Acetate')),
-  rack integer not null check (rack between 1 and 13),
+  rack integer not null check (rack between 1 and 15),
   drawer text not null check (
     (rack between 1 and 10 and drawer in ('A','B','C')) or
-    (rack between 11 and 13 and drawer in ('A','B','C','D','E','F'))
+    (rack between 11 and 13 and drawer in ('A','B','C','D','E','F')) or
+    (rack = 14 and drawer = '') or
+    (rack = 15 and drawer in ('رف ١','رف ٢','رف ٣'))
   ),
-  box integer not null check (box between 1 and 4),
+  box numeric not null check (
+    box >= 1 and box = trunc(box) and (
+      (rack between 1 and 13 and box <= 4) or
+      rack = 14 or
+      (rack = 15 and box <= 12)
+    )
+  ),
   created_at timestamptz not null default now()
 );
 
@@ -27,6 +35,26 @@ alter table public.inventory add constraint inventory_category_check
 alter table public.inventory drop constraint if exists inventory_material_check;
 alter table public.inventory add constraint inventory_material_check
   check (material in ('Bagh','Metal','Triyvaks','Transitions','TR','Titanium','Stainless Steel','Silicone','Rubber','Poly Carbonate','Polorized','Plastic-1.61','Plastic','Optil','Metal*Bagh','Glass','Carbon fibers','Acetate'));
+
+alter table public.inventory drop constraint if exists inventory_rack_check;
+alter table public.inventory add constraint inventory_rack_check check (rack between 1 and 15);
+alter table public.inventory drop constraint if exists inventory_check;
+alter table public.inventory drop constraint if exists inventory_drawer_check;
+alter table public.inventory add constraint inventory_drawer_check check (
+  (rack between 1 and 10 and drawer in ('A','B','C')) or
+  (rack between 11 and 13 and drawer in ('A','B','C','D','E','F')) or
+  (rack = 14 and drawer = '') or
+  (rack = 15 and drawer in ('رف ١','رف ٢','رف ٣'))
+);
+alter table public.inventory drop constraint if exists inventory_box_check;
+alter table public.inventory alter column box type numeric using box::numeric;
+alter table public.inventory add constraint inventory_box_check check (
+  box >= 1 and box = trunc(box) and (
+    (rack between 1 and 13 and box <= 4) or
+    rack = 14 or
+    (rack = 15 and box <= 12)
+  )
+);
 
 create index if not exists inventory_brand_idx on public.inventory (brand);
 create index if not exists inventory_model_idx on public.inventory (model);
